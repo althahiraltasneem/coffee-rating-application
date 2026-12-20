@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Coffee Rating Application</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>☕ Coffee Rating Application</h1>
+            <p>Vote for your favourite coffee!</p>
+        </header>
+
+        <h2>Choose Your Favourite</h2>
+
+        <div id="coffee-list">
+            Loading coffees...
+        </div>
+
+        <p id="message"></p>
+
+    </div>
+
+    <script>
+        const coffeeList = document.getElementById("coffee-list");
+        const message = document.getElementById("message");
+
+        // Load coffees from the server
+        async function loadCoffees() {
+            try {
+                const response = await fetch("/items");
+                const coffees = await response.json();
+
+                coffeeList.innerHTML = "";
+
+                if (coffees.length === 0) {
+                    coffeeList.textContent = "No coffees available.";
+                    return;
+                }
+
+                coffees.forEach((coffee, index) => {
+                    const card = document.createElement("div");
+
+                    card.className = "coffee-card";
+
+                    if (index === 0) {
+                        card.classList.add("leader");
+                    }
+
+                    const name = document.createElement("h3");
+                    name.textContent = coffee.name;
+
+                    if (index === 0) {
+                        name.textContent += " 🏆 Leader";
+                    }
+
+                    const votes = document.createElement("p");
+                    votes.textContent = "Votes: " + coffee.votes;
+
+                    const button = document.createElement("button");
+                    button.textContent = "Vote ☕";
+
+                    button.addEventListener("click", () => {
+                        voteCoffee(coffee.id);
+                    });
+
+                    card.appendChild(name);
+                    card.appendChild(votes);
+                    card.appendChild(button);
+
+                    coffeeList.appendChild(card);
+                });
+
+            } catch (error) {
+                message.textContent = "Unable to load coffees.";
+            }
+        }
+
+        // Send vote to the server
+        async function voteCoffee(id) {
+            try {
+                const response = await fetch(
+                    `/items/${id}/vote`,
+                    { method: "POST" }
+                );
+
+                if (response.status === 404) {
+                    message.textContent = "Coffee item not found!";
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error("Voting failed");
+                }
+
+                message.textContent = "Your vote was counted!";
+
+                // Refresh the list and vote counts
+                await loadCoffees();
+
+            } catch (error) {
+                message.textContent = "Unable to submit vote.";
+            }
+        }
+
+        // Load coffees when page opens
+        loadCoffees();
+    </script>
+
+</body>
+</html>
